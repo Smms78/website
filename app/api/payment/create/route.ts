@@ -141,10 +141,14 @@ export async function POST(request: NextRequest) {
         const testTransaction = await Transaction.create(testTransactionData);
         console.log('✅ Test transaction created successfully:', testTransaction._id);
 
+        const testTransactionIdStr = typeof testTransaction._id === 'object' && testTransaction._id !== null && 'toString' in testTransaction._id
+          ? testTransaction._id.toString()
+          : String(testTransaction._id);
+
         return NextResponse.json({
           success: true,
           paymentUrl: `/payment/test?authority=${testTransaction.zarinpalAuthority}`,
-          transactionId: testTransaction._id.toString(),
+          transactionId: testTransactionIdStr,
           testMode: true,
         });
       } catch (createError: any) {
@@ -276,7 +280,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         paymentUrl: paymentUrl,
-        transactionId: transaction._id.toString(),
+        transactionId: typeof transaction._id === 'object' && transaction._id !== null && 'toString' in transaction._id
+          ? transaction._id.toString()
+          : String(transaction._id),
       });
     } catch (createError: any) {
       console.error('❌ Error creating transaction:', {

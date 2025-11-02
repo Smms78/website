@@ -13,6 +13,9 @@ interface AddToCartButtonProps {
     price: number;
     images?: string[];
     stock: number;
+    variantName?: string;
+    variantId?: string;
+    formData?: Record<string, any>;
   };
   variant?: 'default' | 'outline' | 'ghost';
   size?: 'default' | 'sm' | 'lg' | 'icon';
@@ -42,6 +45,9 @@ export default function AddToCartButton({
       image: product.images?.[0],
       slug: product.slug,
       quantity: 1,
+      variantName: product.variantName,
+      variantId: product.variantId,
+      formData: product.formData,
     });
 
     setTimeout(() => {

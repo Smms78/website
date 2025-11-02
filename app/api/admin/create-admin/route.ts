@@ -38,8 +38,12 @@ export async function POST(request: NextRequest) {
       kycStatus: 'none',
     });
 
+    const adminId = typeof admin._id === 'object' && admin._id !== null && 'toString' in admin._id
+      ? admin._id.toString()
+      : String(admin._id);
+
     const token = generateToken({
-      userId: admin._id.toString(),
+      userId: adminId,
       phone: admin.phone,
       role: admin.role,
     });

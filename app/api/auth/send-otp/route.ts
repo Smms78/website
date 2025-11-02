@@ -2,12 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import { sendOTP, generateOTP } from '@/lib/sms';
 import User from '@/models/User';
-
-const otpStore = new Map<string, { code: string; expiresAt: number }>();
+import { setOTP } from '@/lib/otp-store';
 
 export async function POST(request: NextRequest) {
   try {
-    await connectDB();
+    try {
+      await connectDB();
+    } catch (dbError: any) {
+      console.error('❌ Database connection error in /api/auth/send-otp:', dbError);
+      return NextResponse.json(
+        { 
+          error: 'خطای اتصال به پایگاه داده',
+          details: process.env.NODE_ENV === 'development' ? dbError.message : undefined
+        },
+        { status: 503 }
+      );
+    }
 
     const { phone } = await request.json();
 
@@ -18,10 +28,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Normalize phone number (remove spaces, etc)
+    const normalizedPhone = phone.trim().replace(/\s+/g, '');
+    
     const code = generateOTP();
     const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
 
-    otpStore.set(phone, { code, expiresAt });
+    setOTP(normalizedPhone, code, expiresAt);
 
     // تست حالت - پیامک واقعی ارسال نمی‌شود
     // برای فعال کردن پیامک واقعی، در .env.local اضافه کن: SKIP_SMS=false
@@ -56,21 +69,5 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-export function getStoredOTP(phone: string): { code: string; expiresAt: number } | null {
-  const stored = otpStore.get(phone);
-  if (!stored) return null;
-  
-  if (Date.now() > stored.expiresAt) {
-    otpStore.delete(phone);
-    return null;
-  }
-  
-  return stored;
-}
-
-export function deleteOTP(phone: string) {
-  otpStore.delete(phone);
 }
 

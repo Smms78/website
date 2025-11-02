@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Phone, Lock } from 'lucide-react';
+import { Phone, Lock, ArrowRight, Loader2, Shield, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Image from 'next/image';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,7 +20,9 @@ export default function LoginPage() {
 
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone || !/^09\d{9}$/.test(phone)) {
+    const normalizedPhone = phone.trim().replace(/\s+/g, '');
+    
+    if (!normalizedPhone || !/^09\d{9}$/.test(normalizedPhone)) {
       toast.error('لطفا شماره موبایل معتبر وارد کنید');
       return;
     }
@@ -28,14 +32,13 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: normalizedPhone }),
       });
 
       const data = await res.json();
 
       if (data.success) {
         if (data.testMode && data.code) {
-          // حالت تست - نمایش کد به کاربر
           toast.success(`کد تست: ${data.code}`, { duration: 10000 });
           alert(`🔐 حالت تست\nکد OTP: ${data.code}\n\nاین کد را در فیلد کد تایید وارد کن.`);
         } else {
@@ -59,12 +62,14 @@ export default function LoginPage() {
       return;
     }
 
+    const normalizedPhone = phone.trim().replace(/\s+/g, '');
+
     setLoading(true);
     try {
       const res = await fetch('/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code: otp, name }),
+        body: JSON.stringify({ phone: normalizedPhone, code: otp, name }),
       });
 
       const data = await res.json();
@@ -73,7 +78,7 @@ export default function LoginPage() {
         if (data.token) {
           localStorage.setItem('token', data.token);
         }
-        toast.success('ورود موفقیت‌آمیز بود');
+        toast.success('ورود موفقیت‌آمیز بود!');
         router.push('/dashboard');
       } else {
         toast.error(data.error || 'کد تایید نامعتبر است');
@@ -86,83 +91,154 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="container px-3 sm:px-4 py-8 sm:py-16 flex items-center justify-center min-h-[80vh] w-full max-w-full overflow-x-hidden">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl text-center">ورود / ثبت‌نام</CardTitle>
-          <CardDescription className="text-center">
-            {step === 'phone'
-              ? 'شماره موبایل خود را وارد کنید'
-              : 'کد تایید ارسال شده را وارد کنید'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {step === 'phone' ? (
-            <form onSubmit={handleSendOTP} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">نام (برای ثبت‌نام جدید)</label>
-                <Input
-                  type="text"
-                  placeholder="نام و نام خانوادگی"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
+    <div className="min-h-screen bg-gradient-to-br from-primary/10 via-white to-secondary/10 flex items-center justify-center p-4 w-full overflow-x-hidden relative">
+      {/* Background decorations */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/5 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="container max-w-md w-full relative z-10">
+        <Card className="border-0 shadow-2xl bg-white/95 backdrop-blur-md">
+          {/* Header */}
+          <CardHeader className="text-center pb-4 bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-t-xl">
+            <Link href="/" className="inline-block mb-4">
+              <div className="text-3xl font-extrabold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                Premufy
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">شماره موبایل</label>
-                <div className="relative">
-                  <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                  <Input
-                    type="tel"
-                    placeholder="09123456789"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="pr-10"
-                    maxLength={11}
-                  />
-                </div>
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'در حال ارسال...' : 'ارسال کد تایید'}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOTP} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">کد تایید</label>
-                <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            </Link>
+            <CardTitle className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+              {step === 'phone' ? 'ورود / ثبت‌نام' : 'تایید شماره موبایل'}
+            </CardTitle>
+            <CardDescription className="text-base">
+              {step === 'phone'
+                ? 'برای ادامه، شماره موبایل خود را وارد کنید'
+                : `کد تایید به شماره ${phone} ارسال شد`}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="p-6 sm:p-8">
+            {step === 'phone' ? (
+              <form onSubmit={handleSendOTP} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    نام (برای ثبت‌نام جدید)
+                  </label>
                   <Input
                     type="text"
-                    placeholder="کد ۶ رقمی"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="pr-10 text-center text-2xl tracking-widest"
-                    maxLength={6}
+                    placeholder="نام و نام خانوادگی"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="h-12 rounded-xl border-2 focus:border-primary"
                   />
                 </div>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => {
-                    setStep('phone');
-                    setOtp('');
-                  }}
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    شماره موبایل
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                    <Input
+                      type="tel"
+                      placeholder="09123456789"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                      className="pr-12 h-12 rounded-xl border-2 focus:border-primary text-lg"
+                      maxLength={11}
+                    />
+                  </div>
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full h-12 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]"
+                  disabled={loading}
                 >
-                  بازگشت
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 ml-2 animate-spin" />
+                      در حال ارسال...
+                    </>
+                  ) : (
+                    <>
+                      ارسال کد تایید
+                      <ArrowRight className="h-5 w-5 mr-2" />
+                    </>
+                  )}
                 </Button>
-                <Button type="submit" className="flex-1" disabled={loading}>
-                  {loading ? 'در حال بررسی...' : 'تایید و ورود'}
-                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOTP} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <Lock className="h-4 w-4" />
+                    کد تایید ۶ رقمی
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                    <Input
+                      type="text"
+                      placeholder="------"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="pr-12 text-center text-3xl tracking-[1rem] h-16 rounded-xl border-2 focus:border-primary font-mono font-bold"
+                      maxLength={6}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 text-center mt-2">
+                    کد را در ۵ دقیقه وارد کنید
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12 rounded-xl border-2"
+                    onClick={() => {
+                      setStep('phone');
+                      setOtp('');
+                    }}
+                  >
+                    بازگشت
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="flex-1 h-12 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-5 w-5 ml-2 animate-spin" />
+                        در حال بررسی...
+                      </>
+                    ) : (
+                      <>
+                        تایید و ورود
+                        <CheckCircle2 className="h-5 w-5 mr-2" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {/* Features */}
+            <div className="mt-8 pt-6 border-t border-gray-200">
+              <div className="grid grid-cols-2 gap-4 text-xs text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-primary" />
+                  <span>احراز هویت امن</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-secondary" />
+                  <span>ورود سریع</span>
+                </div>
               </div>
-            </form>
-          )}
-        </CardContent>
-      </Card>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
-

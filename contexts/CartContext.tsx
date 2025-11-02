@@ -4,19 +4,23 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
 interface CartItem {
+  cartItemId: string; // Unique ID for this cart item (productId + variantId combination)
   productId: string;
   title: string;
   price: number;
   quantity: number;
   image?: string;
   slug?: string;
+  variantName?: string;
+  variantId?: string;
+  formData?: Record<string, any>; // Custom form data
 }
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addToCart: (item: Omit<CartItem, 'quantity' | 'cartItemId'> & { quantity?: number }) => void;
+  removeFromCart: (cartItemId: string) => void;
+  updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   getCartCount: () => number;
   getCartTotal: () => number;
@@ -34,7 +38,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const savedCart = localStorage.getItem('cart');
     if (savedCart) {
       try {
-        setCart(JSON.parse(savedCart));
+        const parsed = JSON.parse(savedCart);
+        // Migrate old cart format to new format with cartItemId
+        const migratedCart = parsed.map((item: any) => ({
+          ...item,
+          cartItemId: item.cartItemId || `${item.productId}-${item.variantId || 'default'}`,
+        }));
+        setCart(migratedCart);
       } catch (error) {
         console.error('Error loading cart:', error);
       }
@@ -50,13 +60,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, mounted]);
 
-  const addToCart = (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
+  const addToCart = (item: Omit<CartItem, 'quantity' | 'cartItemId'> & { quantity?: number }) => {
     setCart((prev) => {
-      const existingItem = prev.find((i) => i.productId === item.productId);
+      // Generate unique cart item ID from productId + variantId
+      const cartItemId = `${item.productId}-${item.variantId || 'default'}`;
+      
+      // Find existing item with same cartItemId
+      const existingItem = prev.find((i) => i.cartItemId === cartItemId);
       
       if (existingItem) {
         const updated = prev.map((i) =>
-          i.productId === item.productId
+          i.cartItemId === cartItemId
             ? { ...i, quantity: i.quantity + (item.quantity || 1) }
             : i
         );
@@ -64,25 +78,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return updated;
       } else {
         toast.success('محصول به سبد خرید اضافه شد');
-        return [...prev, { ...item, quantity: item.quantity || 1 }];
+        return [...prev, { ...item, quantity: item.quantity || 1, cartItemId }];
       }
     });
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  const removeFromCart = (cartItemId: string) => {
+    setCart((prev) => prev.filter((item) => item.cartItemId !== cartItemId));
     toast.success('محصول از سبد حذف شد');
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (cartItemId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(cartItemId);
       return;
     }
 
     setCart((prev) =>
       prev.map((item) =>
-        item.productId === productId ? { ...item, quantity } : item
+        item.cartItemId === cartItemId ? { ...item, quantity } : item
       )
     );
   };

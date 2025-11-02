@@ -6,9 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatPrice(price: number): string {
+  // Format as number first to avoid currency placement issues
   return new Intl.NumberFormat('fa-IR', {
-    style: 'currency',
-    currency: 'IRR',
     minimumFractionDigits: 0,
   }).format(price);
 }

@@ -79,6 +79,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Update user KYC status
+    if (!kyc) {
+      return NextResponse.json(
+        { error: 'خطا در ایجاد درخواست KYC' },
+        { status: 500 }
+      );
+    }
+
     const User = (await import('@/models/User')).default;
     await User.findByIdAndUpdate(user.userId, {
       kycStatus: kyc.status,

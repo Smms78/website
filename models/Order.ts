@@ -6,6 +6,9 @@ export interface IOrderItem {
   price: number;
   quantity: number;
   image: string;
+  variantId?: string; // ID of selected variant
+  variantName?: string; // Name of selected variant (for display)
+  formData?: Record<string, any>; // Custom form data for this item
 }
 
 export interface IOrder extends Document {
@@ -16,7 +19,7 @@ export interface IOrder extends Document {
   discountAmount: number;
   shippingCost: number;
   finalAmount: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'processing' | 'completed' | 'shipped' | 'delivered' | 'cancelled';
   shippingAddress: {
     name: string;
     phone: string;
@@ -52,6 +55,13 @@ const OrderItemSchema: Schema = new Schema({
     type: String,
     default: '',
   },
+  variantId: String,
+  variantName: String,
+  formData: {
+    type: Map,
+    of: Schema.Types.Mixed,
+    default: {},
+  },
 });
 
 const OrderSchema: Schema = new Schema(
@@ -81,7 +91,7 @@ const OrderSchema: Schema = new Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
+      enum: ['pending', 'processing', 'completed', 'shipped', 'delivered', 'cancelled'],
       default: 'pending',
     },
     shippingAddress: {

@@ -17,15 +17,19 @@ import {
   Menu,
   X,
   LogOut,
+  MessageSquare,
+  FolderTree,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import toast from 'react-hot-toast';
 
 const menuItems = [
   { href: '/admin', label: 'داشبورد', icon: LayoutDashboard },
+  { href: '/admin/categories', label: 'دسته‌بندی‌ها', icon: FolderTree },
   { href: '/admin/products', label: 'محصولات', icon: Package },
   { href: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingCart },
   { href: '/admin/users', label: 'کاربران', icon: Users },
+  { href: '/admin/tickets', label: 'تیکت‌های پشتیبانی', icon: MessageSquare },
   { href: '/admin/kyc', label: 'احراز هویت', icon: Shield },
   { href: '/admin/loyalty', label: 'باشگاه مشتریان', icon: Trophy },
   { href: '/admin/transactions', label: 'تراکنش‌ها', icon: DollarSign },
@@ -162,8 +166,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <div className="md:mr-64">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        {/* Top Bar - Sticky Header */}
+        <header className="sticky top-0 z-50 w-full border-b bg-white dark:bg-gray-900 backdrop-blur-md bg-opacity-95 shadow-md">
           <div className="flex h-16 items-center justify-between px-4">
             <Button
               variant="ghost"

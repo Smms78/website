@@ -26,8 +26,8 @@ export default function TransactionsPage() {
         Authorization: `Bearer ${token}`,
       },
     })
-      .then((res) => res.json())
-      .then((data) => {
+      .then(async (res) => {
+        const data = await res.json();
         if (data.success) {
           setTransactions(data.transactions || []);
         } else {
@@ -148,7 +148,7 @@ export default function TransactionsPage() {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">مبلغ:</span>
-                    <span className="font-semibold text-lg">{formatPrice(transaction.amount)}</span>
+                    <span className="font-semibold text-lg">{formatPrice(transaction.amount)} تومان</span>
                   </div>
                   {transaction.zarinpalRef && (
                     <div className="flex justify-between text-sm">

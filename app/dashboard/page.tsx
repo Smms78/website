@@ -12,6 +12,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [ordersCount, setOrdersCount] = useState(0);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -292,6 +293,13 @@ export default function DashboardPage() {
               onClick={() => router.push('/dashboard/orders')}
             >
               سفارش‌های من
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => router.push('/dashboard/tickets')}
+            >
+              تیکت‌های پشتیبانی
             </Button>
           </CardContent>
         </Card>

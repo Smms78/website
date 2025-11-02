@@ -13,7 +13,19 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    await connectDB();
+    try {
+      await connectDB();
+    } catch (dbError: any) {
+      console.error('❌ Database connection error in /api/auth/me:', dbError);
+      return NextResponse.json(
+        { 
+          error: 'خطای اتصال به پایگاه داده',
+          details: process.env.NODE_ENV === 'development' ? dbError.message : undefined
+        },
+        { status: 503 }
+      );
+    }
+
     const userData = await User.findById(user.userId).select('-__v').lean();
 
     if (!userData) {
@@ -36,9 +48,13 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error('Get user error:', error);
+    console.error('❌ Get user error:', error);
+    console.error('Error stack:', error.stack);
     return NextResponse.json(
-      { error: 'Server error' },
+      { 
+        error: 'Server error',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+      },
       { status: 500 }
     );
   }

@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
+import { Metadata } from 'next';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
 import Review from '@/models/Review';
+import mongoose from 'mongoose';
 import ProductPageClient from './ProductPageClient';
 
 async function getProduct(slug: string) {
@@ -101,7 +103,7 @@ async function getProduct(slug: string) {
     
     console.log('❌ Product not found');
     return null;
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Error fetching product:', error);
     console.error('Error stack:', error?.stack);
     return null;
@@ -119,6 +121,77 @@ async function getReviews(productId: string) {
     return reviews;
   } catch (error) {
     return [];
+  }
+}
+
+async function getSimilarProducts(productId: string, category?: string, brand?: string) {
+  try {
+    await connectDB();
+    const query: any = { _id: { $ne: new mongoose.Types.ObjectId(productId) } };
+    if (category) query.category = category;
+    if (brand) query.brand = brand;
+    
+    const similar = await Product.find(query)
+      .sort({ rating: -1, createdAt: -1 })
+      .limit(6)
+      .lean();
+    return similar;
+  } catch (error) {
+    return [];
+  }
+}
+
+// Generate SEO metadata for the product page
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> | { slug: string } }): Promise<Metadata> {
+  try {
+    let slug: string;
+    if (params instanceof Promise) {
+      const resolvedParams = await params;
+      slug = resolvedParams.slug;
+    } else {
+      slug = params.slug;
+    }
+
+    const product = await getProduct(slug);
+    
+    if (!product) {
+      return {
+        title: 'محصول یافت نشد',
+      };
+    }
+
+    const seo = (product as any).seo || {};
+    const images = Array.isArray(product.images) && product.images.length > 0 
+      ? product.images 
+      : [seo.ogImage].filter(Boolean);
+
+    return {
+      title: seo.metaTitle || seo.ogTitle || product.title,
+      description: seo.metaDescription || seo.ogDescription || product.description?.substring(0, 160),
+      keywords: Array.isArray(seo.metaKeywords) ? seo.metaKeywords : undefined,
+      openGraph: {
+        title: seo.ogTitle || product.title,
+        description: seo.ogDescription || product.description?.substring(0, 160),
+        images: images.map(img => ({
+          url: img,
+          alt: product.title,
+        })),
+        type: 'website',
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: seo.ogTitle || product.title,
+        description: seo.ogDescription || product.description?.substring(0, 160),
+        images: images.length > 0 ? [images[0]] : undefined,
+      },
+      alternates: {
+        canonical: seo.canonicalUrl || undefined,
+      },
+    };
+  } catch (error) {
+    return {
+      title: 'محصول',
+    };
   }
 }
 
@@ -152,6 +225,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       console.error('Error fetching reviews (non-critical):', reviewError);
       reviews = [];
     }
+
+    // Get similar products
+    let similarProducts: any[] = [];
+    try {
+      similarProducts = await getSimilarProducts(
+        product._id.toString(),
+        (product as any).category,
+        product.brand
+      );
+    } catch (similarError) {
+      console.error('Error fetching similar products (non-critical):', similarError);
+      similarProducts = [];
+    }
     
     return (
       <ProductPageClient
@@ -170,8 +256,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           specifications: (product.specifications && typeof product.specifications === 'object') 
             ? (product.specifications as Record<string, string>) 
             : {},
+          hasVariants: product.hasVariants || false,
+          variants: Array.isArray((product as any).variants) ? (product as any).variants : [],
+          formConfig: (product as any).formConfig || null,
         }}
         reviews={Array.isArray(reviews) ? reviews : []}
+        similarProducts={Array.isArray(similarProducts) ? similarProducts : []}
       />
     );
   } catch (error: any) {

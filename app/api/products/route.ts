@@ -46,6 +46,7 @@ export async function GET(request: NextRequest) {
 
     const [products, total] = await Promise.all([
       Product.find(query)
+        .populate('category', 'name')
         .sort({ [sort]: order })
         .skip(skip)
         .limit(limit)
@@ -90,11 +91,28 @@ export async function POST(request: NextRequest) {
     const data = await request.json();
 
     // Validate required fields
-    if (!data.title || !data.slug || !data.category || !data.price || data.stock === undefined) {
+    if (!data.title || !data.slug || !data.category || !data.description) {
       return NextResponse.json(
         { error: 'فیلدهای الزامی را پر کنید' },
         { status: 400 }
       );
+    }
+
+    // Validate price and stock based on hasVariants
+    if (!data.hasVariants) {
+      if (!data.price || data.stock === undefined) {
+        return NextResponse.json(
+          { error: 'برای محصول بدون variant، قیمت و موجودی الزامی است' },
+          { status: 400 }
+        );
+      }
+    } else {
+      if (!data.variants || !Array.isArray(data.variants) || data.variants.length === 0) {
+        return NextResponse.json(
+          { error: 'محصول با variant باید حداقل یک variant داشته باشد' },
+          { status: 400 }
+        );
+      }
     }
 
     // Check if slug already exists
@@ -105,12 +123,21 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Convert category to ObjectId if it's a string
+    const mongoose = (await import('mongoose')).default;
+    let categoryId = data.category;
+    if (typeof categoryId === 'string' && mongoose.Types.ObjectId.isValid(categoryId)) {
+      categoryId = new mongoose.Types.ObjectId(categoryId);
+    }
     
     const product = await Product.create({
       ...data,
+      category: categoryId,
       rating: 0,
       reviewsCount: 0,
-      isFlashSale: false,
+      isFlashSale: data.isFlashSale || false,
+      hasVariants: data.hasVariants || false,
     });
 
     return NextResponse.json({

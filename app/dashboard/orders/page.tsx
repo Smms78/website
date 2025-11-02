@@ -151,12 +151,12 @@ export default function OrdersPage() {
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm sm:text-base truncate">{item.title}</p>
                           <p className="text-xs sm:text-sm text-muted-foreground">
-                            تعداد: {formatNumber(item.quantity)} × {formatPrice(item.price)}
+                            تعداد: {formatNumber(item.quantity)} × {formatPrice(item.price)} تومان
                           </p>
                         </div>
                         <div className="text-left">
                           <p className="font-semibold text-sm sm:text-base">
-                            {formatPrice(item.price * item.quantity)}
+                            {formatPrice(item.price * item.quantity)} تومان
                           </p>
                         </div>
                       </div>
@@ -167,23 +167,23 @@ export default function OrdersPage() {
                   <div className="border-t pt-3 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">جمع کل:</span>
-                      <span className="font-semibold">{formatPrice(order.totalAmount)}</span>
+                      <span className="font-semibold">{formatPrice(order.totalAmount)} تومان</span>
                     </div>
                     {order.discountAmount > 0 && (
                       <div className="flex justify-between text-sm text-green-600">
                         <span>تخفیف:</span>
-                        <span>-{formatPrice(order.discountAmount)}</span>
+                        <span>-{formatPrice(order.discountAmount)} تومان</span>
                       </div>
                     )}
                     {order.shippingCost > 0 && (
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">هزینه ارسال:</span>
-                        <span>{formatPrice(order.shippingCost)}</span>
+                        <span>{formatPrice(order.shippingCost)} تومان</span>
                       </div>
                     )}
                     <div className="flex justify-between text-base sm:text-lg font-bold border-t pt-2">
                       <span>مبلغ نهایی:</span>
-                      <span className="text-primary">{formatPrice(order.finalAmount)}</span>
+                      <span className="text-primary">{formatPrice(order.finalAmount)} تومان</span>
                     </div>
                   </div>
 

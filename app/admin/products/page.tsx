@@ -85,52 +85,68 @@ export default function AdminProductsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map((product) => (
-                    <tr key={product._id} className="border-b">
-                      <td className="p-4">{product.title}</td>
-                      <td className="p-4">{product.category}</td>
-                      <td className="p-4">{product.price.toLocaleString()} تومان</td>
-                      <td className="p-4">{product.stock}</td>
-                      <td className="p-4">
-                        <div className="flex gap-2">
-                          <Link href={`/admin/products/${product._id}/edit`}>
-                            <Button variant="outline" size="sm">
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button 
-                            variant="destructive" 
-                            size="sm"
-                            onClick={async () => {
-                              if (!confirm('آیا مطمئن هستید که می‌خواهید این محصول را حذف کنید؟')) {
-                                return;
-                              }
-                              try {
-                                const token = localStorage.getItem('token');
-                                const res = await fetch(`/api/products/${product._id}`, {
-                                  method: 'DELETE',
-                                  headers: {
-                                    Authorization: `Bearer ${token}`,
-                                  },
-                                });
-                                const data = await res.json();
-                                if (data.success) {
-                                  setProducts(products.filter(p => p._id !== product._id));
-                                  toast.success('محصول حذف شد');
-                                } else {
-                                  toast.error(data.error || 'خطا در حذف محصول');
+                  {products.map((product) => {
+                    const displayPrice = product.hasVariants && product.variants && product.variants.length > 0
+                      ? `${product.variants.length} نوع`
+                      : product.price
+                      ? `${product.price.toLocaleString()} تومان`
+                      : '-';
+                    
+                    const displayStock = product.hasVariants && product.variants && product.variants.length > 0
+                      ? product.variants.reduce((sum: number, v: any) => sum + (v.stock || 0), 0)
+                      : product.stock;
+                    
+                    const categoryName = product.category && typeof product.category === 'object' 
+                      ? product.category.name 
+                      : product.category;
+                    
+                    return (
+                      <tr key={product._id} className="border-b">
+                        <td className="p-4">{product.title}</td>
+                        <td className="p-4">{categoryName || '-'}</td>
+                        <td className="p-4">{displayPrice}</td>
+                        <td className="p-4">{displayStock}</td>
+                        <td className="p-4">
+                          <div className="flex gap-2">
+                            <Link href={`/admin/products/${product._id}/edit`}>
+                              <Button variant="outline" size="sm">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </Link>
+                            <Button 
+                              variant="destructive" 
+                              size="sm"
+                              onClick={async () => {
+                                if (!confirm('آیا مطمئن هستید که می‌خواهید این محصول را حذف کنید؟')) {
+                                  return;
                                 }
-                              } catch (error) {
-                                toast.error('خطای اتصال به سرور');
-                              }
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                try {
+                                  const token = localStorage.getItem('token');
+                                  const res = await fetch(`/api/products/${product._id}`, {
+                                    method: 'DELETE',
+                                    headers: {
+                                      Authorization: `Bearer ${token}`,
+                                    },
+                                  });
+                                  const data = await res.json();
+                                  if (data.success) {
+                                    setProducts(products.filter(p => p._id !== product._id));
+                                    toast.success('محصول حذف شد');
+                                  } else {
+                                    toast.error(data.error || 'خطا در حذف محصول');
+                                  }
+                                } catch (error) {
+                                  toast.error('خطای اتصال به سرور');
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

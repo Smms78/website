@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Search, ShoppingCart, User, Menu, X, LogOut, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,12 @@ import toast from 'react-hot-toast';
 import { useCart } from '@/contexts/CartContext';
 
 export default function Header() {
+  const pathname = usePathname();
+  
+  // Hide header in admin panel
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [user, setUser] = useState<any>(null);

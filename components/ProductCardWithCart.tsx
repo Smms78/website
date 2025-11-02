@@ -73,18 +73,22 @@ export default function ProductCardWithCart({ product }: ProductCardProps) {
           </div>
 
           <div className="flex items-center justify-between mb-3">
-            <div className="flex flex-col">
+            <div className="flex items-baseline gap-1">
               {product.discount ? (
                 <>
                   <span className="text-lg font-bold text-primary">
                     {formatPrice(finalPrice)}
                   </span>
+                  <span className="text-xs text-gray-500">تومان</span>
                   <span className="text-sm text-muted-foreground line-through">
                     {formatPrice(product.price)}
                   </span>
                 </>
               ) : (
-                <span className="text-lg font-bold">{formatPrice(product.price)}</span>
+                <>
+                  <span className="text-lg font-bold">{formatPrice(product.price)}</span>
+                  <span className="text-xs text-gray-500">تومان</span>
+                </>
               )}
             </div>
           </div>
